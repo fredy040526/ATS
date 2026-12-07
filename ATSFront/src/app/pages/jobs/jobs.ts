@@ -1,88 +1,96 @@
-// Importa Component, computed (valor derivado reactivo) y signal (estado reactivo)
-import { Component, computed, signal } from '@angular/core';
-// Importa los datos de ejemplo y los estados válidos de vacante
-import { JOBS, JOB_STATUSES } from '../../data';
-// Importa los tipos Job y JobStatus (solo tipos)
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { JOB_STATUSES } from '../../data';
 import type { Job, JobStatus } from '../../models';
-// Importa la función utilitaria para etiquetas de estado
 import { statusLabel } from '../../utils';
+import { VacantesService } from '../../vacantes.service';
 
-// Decorador que define las propiedades del componente de vacantes
 @Component({
-  // Selector CSS del componente — se usa como <app-jobs>
   selector: 'app-jobs',
-  // Este componente standalone no importa directivas adicionales
   imports: [],
-  // Ruta al archivo de plantilla HTML
   templateUrl: './jobs.html',
-  // Ruta al archivo de estilos CSS
   styleUrl: './jobs.css',
 })
-// Clase del componente de vacantes
-export class JobsComponent {
-  // Signal reactivo con la lista de vacantes, inicializada con datos de ejemplo
-  readonly jobs = signal<Job[]>(JOBS);
-  // Array de estados de vacante (constante, se usa para los selects)
-  readonly statuses = JOB_STATUSES;
+export class JobsComponent implements OnInit {
+  private readonly vacantes = inject(VacantesService);
 
-  // Signal que controla si el formulario de nueva vacante está visible (true) u oculto (false)
+  readonly jobs = signal<Job[]>([]);
+  readonly statuses = JOB_STATUSES;
   readonly showForm = signal(false);
-  // Expone la función utilitaria para mostrar etiquetas legibles de estado en el template
+  readonly error = signal('');
   readonly statusLabel = statusLabel;
 
-  // Computed que cuenta cuántas vacantes están abiertas — se recalcula al cambiar la lista
   readonly openCount = computed(() => this.jobs().filter((j) => j.status === 'abierta').length);
 
-  // Método que alterna la visibilidad del formulario de nueva vacante
+  ngOnInit(): void {
+    void this.load();
+  }
+
+  private async load(): Promise<void> {
+    try {
+      this.jobs.set(await this.vacantes.listar());
+      this.error.set('');
+    } catch (err) {
+      this.error.set(this.message(err, 'No se pudieron cargar las vacantes.'));
+    }
+  }
+
   toggleForm(): void {
-    // update invierte el valor actual: true ↔ false
     this.showForm.update((v) => !v);
   }
 
-  // Método que elimina una vacante de la lista por su id
-  remove(id: number): void {
-    // update genera un nuevo array sin la vacante cuyo id coincide
-    this.jobs.update((list) => list.filter((j) => j.id !== id));
+  async remove(id: number): Promise<void> {
+    try {
+      await this.vacantes.eliminar(id);
+      this.jobs.update((list) => list.filter((j) => j.id !== id));
+      this.error.set('');
+    } catch (err) {
+      this.error.set(this.message(err, 'No se pudo eliminar la vacante.'));
+    }
   }
 
-  // Método que cambia el estado de una vacante específica
-  onChangeStatus(job: Job, event: Event): void {
-    // Lee el nuevo estado desde el select del HTML
-    const status = (event.target as HTMLSelectElement).value as JobStatus;
-    // update recibe el array actual y retorna uno nuevo (inmutabilidad de signals)
-    this.jobs.update((list) =>
-      // Mapea cada vacante: si coincide el id, crea una copia con el nuevo estado
-      list.map((j) => (j.id === job.id ? { ...j, status } : j)),
-    );
+  async onChangeStatus(job: Job, event: Event): Promise<void> {
+    const select = event.target as HTMLSelectElement;
+    const status = select.value as JobStatus;
+    try {
+      await this.vacantes.cambiarEstado(job.id, status);
+      this.jobs.update((list) => list.map((j) => (j.id === job.id ? { ...j, status } : j)));
+      this.error.set('');
+    } catch (err) {
+      select.value = job.status;
+      this.error.set(this.message(err, 'No se pudo cambiar el estado.'));
+    }
   }
 
-  // Handler del formulario de nueva vacante (se dispara al hacer submit)
-  onAdd(event: Event): void {
-    // Previene el envío por defecto del formulario HTML (recargar la página)
+  async onAdd(event: Event): Promise<void> {
     event.preventDefault();
-    // Obtiene la referencia al elemento <form> desde el evento
     const form = event.target as HTMLFormElement;
-    // Extrae el valor de cada input y elimina los espacios innecesarios
-    const title = (form.elements.namedItem('title') as HTMLInputElement).value.trim();
-    const department = (form.elements.namedItem('department') as HTMLInputElement).value.trim();
-    const location = (form.elements.namedItem('location') as HTMLInputElement).value.trim();
-    const type = (form.elements.namedItem('type') as HTMLInputElement).value.trim();
+    const read = (name: string) =>
+      (form.elements.namedItem(name) as HTMLInputElement).value.trim();
+    const title = read('title');
+    const department = read('department');
+    const location = read('location');
+    const type = read('type');
 
-    // Validación: si algún campo obligatorio está vacío, aborta sin crear la vacante
     if (!title || !department || !location || !type) {
       return;
     }
 
-    // Calcula el nuevo id como el máximo id existente + 1
-    const id = Math.max(0, ...this.jobs().map((j) => j.id)) + 1;
-    // update agrega la nueva vacante al inicio del array con estado 'abierta' por defecto
-    this.jobs.update((list) => [
-      { id, title, department, location, type, status: 'abierta' },
-      ...list,
-    ]);
-    // Limpia todos los campos del formulario
-    form.reset();
-    // Oculta el formulario después de agregar la vacante
-    this.showForm.set(false);
+    try {
+      const created = await this.vacantes.crear({ title, department, location, type });
+      this.jobs.update((list) => [created, ...list]);
+      form.reset();
+      this.showForm.set(false);
+      this.error.set('');
+    } catch (err) {
+      this.error.set(this.message(err, 'No se pudo crear la vacante.'));
+    }
+  }
+
+  private message(err: any, fallback: string): string {
+    const e = err?.error;
+    const msg = e?.message ?? e?.error ?? e;
+    if (typeof msg === 'string') return msg;
+    if (msg && typeof msg === 'object') return msg.message ?? msg.mensaje ?? fallback;
+    return fallback;
   }
 }
