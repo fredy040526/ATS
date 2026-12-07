@@ -28,7 +28,7 @@ services:
     image: ${DOCKERHUB_USERNAME:-dockerhub_user}/ats-backend:${IMAGE_TAG:-latest}
     build:
       context: ./ats-backend
-      dockerfile: dockerfile
+      dockerfile: Dockerfile
     container_name: ats-backend
     init: true
     environment:
@@ -59,7 +59,7 @@ services:
     image: ${DOCKERHUB_USERNAME:-dockerhub_user}/ats-frontend:${IMAGE_TAG:-latest}
     build:
       context: ./ATSFront
-      dockerfile: dockerfile
+      dockerfile: Dockerfile
     container_name: ats-frontend
     ports:
       - "${FRONTEND_PORT:-8080}:80"
