@@ -1,0 +1,72 @@
+name: ats
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: ats-db
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-ats}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - ats-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-ats}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  backend:
+    build:
+      context: ./ats-backend
+      dockerfile: dockerfile
+    container_name: ats-backend
+    init: true
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_NAME: ${DB_NAME:-ats}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:?Define GEMINI_API_KEY en el archivo .env}
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET (min 32 caracteres) en el archivo .env}
+      ROLE_CODE_ADMIN: ${ROLE_CODE_ADMIN:-AREPA_ADMIN}
+      ROLE_CODE_RECLUTADOR: ${ROLE_CODE_RECLUTADOR:-AREPA_RECLUTADOR}
+    ports:
+      - "${BACKEND_PORT:-4000}:4000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  frontend:
+    build:
+      context: ./ATSFront
+      dockerfile: dockerfile
+    container_name: ats-frontend
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  ats-db-data:
