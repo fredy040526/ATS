@@ -10,8 +10,15 @@ import { errorHandler, notFoundHandler } from './infraestructure/middleware/erro
 
 const app = express();
 
+const allowedOrigins = (
+  process.env.CORS_ORIGINS ??
+  'http://localhost:4200,http://localhost:8100,http://localhost:8080,http://127.0.0.1:8080'
+)
+  .split(',')
+  .map((origin) => origin.trim());
+
 app.use(cors({
-  origin: ['http://localhost:4200', 'http://localhost:8100'],
+  origin: allowedOrigins,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
 }));
