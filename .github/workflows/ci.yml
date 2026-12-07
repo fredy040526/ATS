@@ -3,30 +3,33 @@ on:
   push:
     branches:
       - main
+
 jobs:
   build-backend:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ats-backend
     steps:
       - name: Descargar código
         uses: actions/checkout@v4
+
       - name: Configurar Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: ats-backend/package-lock.json
+
       - name: Instalar dependencias
+        working-directory: ats-backend
         run: npm ci
+
       - name: Compilar
+        working-directory: ats-backend
         run: npm run build
+
       - name: Tests
-        run: npm test
-      - name: Construir imagen Docker
-        run: docker build -t backend-springboot .
-      - name: Compilar proyecto
-        run: mvn clean package -DskipTests
+        working-directory: ats-backend
+        run: npm test --if-present
+
       - name: Login Docker Hub
         uses: docker/login-action@v3
         with:
@@ -34,10 +37,11 @@ jobs:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Construir imagen Docker
-        run: docker build -t fredy0405/ats-backend:latest .
+        run: docker build -t ${{ secrets.DOCKERHUB_USERNAME }}/ats-backend:latest ./ats-backend
 
       - name: Publicar imagen en Docker Hub
-        run: docker push fredy0405/ats-backend:latest
+        run: docker push ${{ secrets.DOCKERHUB_USERNAME }}/ats-backend:latest
+
   build-frontend:
     runs-on: ubuntu-latest
     steps:
@@ -51,27 +55,27 @@ jobs:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Construir imagen Docker frontend
-        run: docker build -t fredy0405/ats-frontend:latest ./frontend_test
+        run: docker build -t ${{ secrets.DOCKERHUB_USERNAME }}/ats-frontend:latest ./ATSFront
 
       - name: Publicar imagen frontend en Docker Hub
-        run: docker push fredy0405/ats-frontend:latest
+        run: docker push ${{ secrets.DOCKERHUB_USERNAME }}/ats-frontend:latest
 
   deploy-backend:
     needs: build-backend
     runs-on: self-hosted
     steps:
       - name: Actualizar contenedor backend
+        working-directory: C:\Users\fredy\Videos\ATS
         run: |
-          cd C:\Users\fredy\Videos/ATS
           docker compose pull backend
           docker compose up -d backend
+
   deploy-frontend:
     needs: build-frontend
     runs-on: self-hosted
     steps:
       - name: Actualizar contenedor frontend
+        working-directory: C:\Users\fredy\Videos\ATS
         run: |
-          cd C:\Users\fredy\Videos/ATS
           docker compose pull frontend
           docker compose up -d frontend
-        
