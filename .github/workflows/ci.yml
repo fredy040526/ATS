@@ -1,15 +1,8 @@
-name: CI ATS Docker
-
+name: CI
 on:
   push:
     branches:
       - main
-  workflow_dispatch:
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   build-backend:
     runs-on: ubuntu-latest
@@ -17,43 +10,38 @@ jobs:
       run:
         working-directory: ats-backend
     steps:
-      - name: Descargar codigo
+      - name: Descargar código
         uses: actions/checkout@v4
-
-      - name: Instalar Node 22
+      - name: Configurar Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: ats-backend/package-lock.json
-
-      - name: Instalar dependencias y compilar
-        run: |
-          npm ci
-          npm run build
-
-      - name: Verificar build generado
-        run: ls -la dist
-
+      - name: Instalar dependencias
+        run: npm ci
+      - name: Compilar
+        run: npm run build
+      - name: Tests
+        run: npm test
+      - name: Construir imagen Docker
+        run: docker build -t backend-springboot .
+      - name: Compilar proyecto
+        run: mvn clean package -DskipTests
       - name: Login Docker Hub
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Construir imagen Docker backend
-        run: docker build -t ${{ secrets.DOCKERHUB_USERNAME }}/ats-backend:latest .
+      - name: Construir imagen Docker
+        run: docker build -t fredy0405/ats-backend:latest .
 
-      - name: Publicar imagen backend en Docker Hub
-        run: docker push ${{ secrets.DOCKERHUB_USERNAME }}/ats-backend:latest
-
+      - name: Publicar imagen en Docker Hub
+        run: docker push fredy0405/ats-backend:latest
   build-frontend:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ATSFront
     steps:
-      - name: Descargar codigo
+      - name: Descargar código
         uses: actions/checkout@v4
 
       - name: Login Docker Hub
@@ -63,10 +51,10 @@ jobs:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Construir imagen Docker frontend
-        run: docker build -t ${{ secrets.DOCKERHUB_USERNAME }}/ats-frontend:latest .
+        run: docker build -t fredy0405/ats-frontend:latest ./frontend_test
 
       - name: Publicar imagen frontend en Docker Hub
-        run: docker push ${{ secrets.DOCKERHUB_USERNAME }}/ats-frontend:latest
+        run: docker push fredy0405/ats-frontend:latest
 
   deploy-backend:
     needs: build-backend
@@ -74,18 +62,16 @@ jobs:
     steps:
       - name: Actualizar contenedor backend
         run: |
-          cd C:\Users\fredy\Videos\ATS
-          git pull
+          cd C:\Users\fredy\Videos/ATS
           docker compose pull backend
           docker compose up -d backend
-
   deploy-frontend:
     needs: build-frontend
     runs-on: self-hosted
     steps:
       - name: Actualizar contenedor frontend
         run: |
-          cd C:\Users\fredy\Videos\ATS
-          git pull
+          cd C:\Users\fredy\Videos/ATS
           docker compose pull frontend
           docker compose up -d frontend
+        
