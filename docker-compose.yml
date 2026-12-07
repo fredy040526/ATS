@@ -25,6 +25,7 @@ services:
         max-file: "3"
 
   backend:
+    image: ${DOCKERHUB_USERNAME:-dockerhub_user}/ats-backend:${IMAGE_TAG:-latest}
     build:
       context: ./ats-backend
       dockerfile: dockerfile
@@ -55,6 +56,7 @@ services:
         max-file: "3"
 
   frontend:
+    image: ${DOCKERHUB_USERNAME:-dockerhub_user}/ats-frontend:${IMAGE_TAG:-latest}
     build:
       context: ./ATSFront
       dockerfile: dockerfile
