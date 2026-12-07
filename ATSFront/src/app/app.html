@@ -1,0 +1,38 @@
+@if (isAuthRoute()) {
+  <router-outlet />
+} @else {
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="brand" [routerLink]="homeRoute()" aria-label="Crujientes, inicio">
+        <span class="brand-logo">C</span>
+        <span class="brand-copy"><strong>Crujientes</strong><small>Arepas, empanadas & equipo</small></span>
+      </a>
+      <div class="sidebar-label">{{ currentUser()?.role === 'postulante' ? 'TU ESPACIO' : 'PERSONAS' }}</div>
+      <nav class="nav" aria-label="Navegación principal">
+        @if (currentUser()?.role === 'postulante') {
+          <a routerLink="/portal" routerLinkActive="active"><span><i-lucide [img]="icons.profile" [size]="19" /></span> Mi espacio</a>
+        } @else {
+          <a routerLink="/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"><span><i-lucide [img]="icons.dashboard" [size]="19" /></span> Resumen</a>
+          <a routerLink="/candidatos" routerLinkActive="active"><span><i-lucide [img]="icons.candidates" [size]="19" /></span> Candidatos</a>
+          <a routerLink="/vacantes" routerLinkActive="active"><span><i-lucide [img]="icons.jobs" [size]="19" /></span> Vacantes</a>
+        }
+      </nav>
+      <div class="sidebar-note"><span aria-hidden="true">C</span><span>Buenos ingredientes.<br>Mejor equipo.</span></div>
+      <div class="sidebar-footer">
+        @if (currentUser(); as user) {
+          <div class="user">
+            <div class="user-avatar">{{ initials(user.name) }}</div>
+            <div class="user-info">
+              <span class="user-name">{{ user.name }}</span>
+              <span class="user-role">{{ roleLabel(user.role) }}</span>
+            </div>
+          </div>
+        } @else {
+          <div class="user"><div class="user-avatar">C</div><div class="user-info"><span class="user-name">Equipo Crujientes</span><span class="user-role">Talento y cultura</span></div></div>
+        }
+        <button class="logout-button" type="button" (click)="logout()" aria-label="Cerrar sesión" title="Cerrar sesión"><i-lucide [img]="icons.logout" [size]="17" /></button>
+      </div>
+    </aside>
+    <main class="content"><router-outlet /></main>
+  </div>
+}

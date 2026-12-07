@@ -1,0 +1,92 @@
+<main class="auth-layout register-layout">
+  <section class="auth-visual" aria-label="Crujientes, fábrica de arepas y empanadas">
+    <div class="visual-topline"><span class="brand-seal">C</span><span>CRUJIENTES · TALENTO Y CULTURA</span></div>
+    <div class="visual-copy">
+      <span class="eyebrow">Un lugar para crecer</span>
+      <h1>El talento<br>también tiene<br>su receta.</h1>
+      <p>Regístrate para postularte o activa tu perfil de selección para preparar juntos el futuro de la fábrica.</p>
+    </div>
+    <div class="visual-stamp"><span>Buena gente</span><strong>mejores<br>ingredientes</strong></div>
+  </section>
+
+  <section class="auth-panel">
+    <div class="auth-mobile-brand"><span class="brand-seal">C</span> CRUJIENTES</div>
+    <div class="auth-content register-content">
+      <header class="login-header">
+        <span class="eyebrow">Bienvenido a la mesa</span>
+        <h2>Crea tu perfil</h2>
+        <p>Cuéntanos quién eres y qué te gustaría hacer.</p>
+      </header>
+
+      <form [formGroup]="registerForm" (ngSubmit)="onSubmit()">
+        <div class="form-group">
+          <label for="role">Quiero registrarme como</label>
+          <select id="role" class="form-control" formControlName="role" (change)="onRoleChange()">
+            <option value="postulante">Postulante</option>
+            <option value="reclutador">Reclutador</option>
+            <option value="administrador">Administrador</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="fullName">Nombre completo</label>
+          <input type="text" id="fullName" class="form-control" formControlName="fullName" placeholder="Tu nombre y apellido" autocomplete="name">
+          @if (registerForm.get('fullName')?.invalid && registerForm.get('fullName')?.touched) {
+            <span class="error-msg">Escribe tu nombre completo (mínimo 3 caracteres).</span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="email">Correo electrónico</label>
+          <input type="email" id="email" class="form-control" formControlName="email" placeholder="nombre@correo.com" autocomplete="email">
+          @if (registerForm.get('email')?.invalid && registerForm.get('email')?.touched) {
+            <span class="error-msg">Escribe un correo electrónico válido.</span>
+          }
+        </div>
+
+        @if (registerForm.get('role')?.value !== 'postulante') {
+          <div class="form-group">
+            <label for="accessCode">Clave de activación</label>
+            <input type="password" id="accessCode" class="form-control" formControlName="accessCode" placeholder="Clave para este perfil" autocomplete="off">
+            <span class="field-note">Clave de demostración: {{ accessCodeHint(registerForm.get('role')?.value) }}</span>
+          </div>
+
+        } @else {
+          <p class="applicant-note"><span aria-hidden="true">✳</span> Crea tu acceso para consultar el estado de tu postulación.</p>
+        }
+
+        <div class="form-group">
+          <label for="password">Crea una contraseña</label>
+          <input type="password" id="password" class="form-control" formControlName="password" placeholder="Mínimo 8 caracteres" autocomplete="new-password">
+          @if (registerForm.get('password')?.invalid && registerForm.get('password')?.touched) {
+            <span class="error-msg">La contraseña debe tener al menos 8 caracteres.</span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="confirmPassword">Confirma tu contraseña</label>
+          <input type="password" id="confirmPassword" class="form-control" formControlName="confirmPassword" placeholder="Escríbela de nuevo" autocomplete="new-password">
+          @if (registerForm.hasError('passwordMismatch') && registerForm.get('confirmPassword')?.touched) {
+            <span class="error-msg">Las contraseñas no coinciden.</span>
+          }
+        </div>
+
+        @if (errorMessage()) {
+          <p class="form-alert" role="alert">{{ errorMessage() }}</p>
+        }
+        @if (successMessage()) {
+          <p class="form-success" role="status">{{ successMessage() }}</p>
+        }
+
+        <button type="submit" class="btn-primary" [disabled]="registerForm.invalid || isLoading()">
+          {{ isLoading() ? 'Creando cuenta…' : (registerForm.get('role')?.value === 'postulante' ? 'Crear perfil de postulante' : 'Crear cuenta interna') }} <span aria-hidden="true">→</span>
+        </button>
+      </form>
+
+      <footer class="login-footer">
+        <p>¿Ya tienes una cuenta? <a routerLink="/login">Inicia sesión</a></p>
+        <span class="footer-note">Crujientes · Sabor que nos une</span>
+      </footer>
+    </div>
+  </section>
+</main>

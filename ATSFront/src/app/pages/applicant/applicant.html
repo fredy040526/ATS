@@ -1,0 +1,127 @@
+<div class="applicant-page">
+  <header class="applicant-welcome">
+    <div>
+      <span class="applicant-kicker"><i-lucide [img]="icons.sparkle" [size]="16" aria-hidden="true" /> MI ESPACIO CRUJIENTES</span>
+      <h1>Hola, {{ firstName() }}.</h1>
+      <p>Tu próximo paso puede empezar aquí. Revisa tus datos y encuentra un lugar en nuestro equipo.</p>
+    </div>
+    <div class="welcome-mark" aria-hidden="true">C</div>
+  </header>
+
+  <section class="profile-progress" aria-label="Avance del perfil">
+    <div class="progress-copy">
+      <span class="section-overline">TU PERFIL</span>
+      <strong>{{ profileProgress() }}% completo</strong>
+      <span>{{ resume() ? 'Tu perfil está listo para postularte.' : 'Agrega tu hoja de vida para completar tu perfil.' }}</span>
+    </div>
+    <div class="progress-track" role="progressbar" [attr.aria-valuenow]="profileProgress()" aria-valuemin="0" aria-valuemax="100">
+      <span [style.width.%]="profileProgress()"></span>
+    </div>
+  </section>
+
+  @if (errorMessage()) {
+    <p class="portal-message portal-error" role="alert"><i-lucide [img]="icons.alert" [size]="17" />{{ errorMessage() }}</p>
+  }
+  @if (noticeMessage()) {
+    <p class="portal-message portal-success" role="status"><i-lucide [img]="icons.applied" [size]="17" />{{ noticeMessage() }}</p>
+  }
+
+  <div class="portal-grid">
+    <section class="portal-section resume-section">
+      <div class="section-heading">
+        <div>
+          <span class="section-overline">DOCUMENTOS</span>
+          <h2>Hoja de vida</h2>
+          <p>Comparte tu experiencia para que podamos conocerte mejor.</p>
+        </div>
+        <span class="section-icon"><i-lucide [img]="icons.file" [size]="20" /></span>
+      </div>
+
+      @if (isLoading()) {
+        <div class="resume-loading">Cargando tu perfil…</div>
+      } @else if (resume(); as document) {
+        <div class="resume-file">
+          <div class="file-type"><i-lucide [img]="icons.file" [size]="22" /></div>
+          <div class="file-details">
+            <strong>{{ document.name }}</strong>
+            <span>{{ formatFileSize(document.size) }} · Cargada {{ formatDate(document.updatedAt) }}</span>
+          </div>
+          <button class="icon-button" type="button" (click)="downloadResume()" aria-label="Descargar hoja de vida" title="Descargar">
+            <i-lucide [img]="icons.download" [size]="18" />
+          </button>
+          <button class="icon-button remove-button" type="button" (click)="removeResume()" aria-label="Quitar hoja de vida" title="Quitar archivo">
+            <i-lucide [img]="icons.remove" [size]="18" />
+          </button>
+        </div>
+        <label class="replace-file" for="resumeFile">Reemplazar documento</label>
+      } @else {
+        <label class="upload-zone" for="resumeFile">
+          <span class="upload-icon"><i-lucide [img]="icons.upload" [size]="23" /></span>
+          <strong>Selecciona tu hoja de vida</strong>
+          <span>PDF, DOC o DOCX · máximo 5 MB</span>
+          <span class="upload-action">Elegir archivo <i-lucide [img]="icons.arrow" [size]="16" /></span>
+        </label>
+      }
+      <input id="resumeFile" class="visually-hidden" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" (change)="onFileSelected($event)" />
+      <p class="local-storage-note">El documento se conserva en este navegador. La carga al sistema de selección quedará conectada cuando esté disponible el servicio del backend.</p>
+    </section>
+
+    <section class="portal-section jobs-section">
+      <div class="section-heading">
+        <div>
+          <span class="section-overline">OPORTUNIDADES</span>
+          <h2>Vacantes para ti</h2>
+          <p>Conoce los cargos disponibles en Crujientes.</p>
+        </div>
+        <span class="open-count">{{ openJobs.length }} abiertas</span>
+      </div>
+
+      <div class="opportunity-list">
+        @for (job of openJobs; track job.id) {
+          <article class="opportunity-row">
+            <div class="job-symbol"><i-lucide [img]="icons.work" [size]="18" /></div>
+            <div class="job-copy">
+              <h3>{{ job.title }}</h3>
+              <span>{{ job.department }}</span>
+              <span class="job-location"><i-lucide [img]="icons.location" [size]="14" />{{ job.location }} · {{ job.type }}</span>
+            </div>
+            <button class="apply-button" type="button" [disabled]="hasApplied(job.id)" (click)="applyToJob(job)">
+              {{ hasApplied(job.id) ? 'Enviada' : 'Postularme' }}
+              <i-lucide [img]="hasApplied(job.id) ? icons.applied : icons.arrow" [size]="16" />
+            </button>
+          </article>
+        } @empty {
+          <p class="empty-opportunities">No hay vacantes abiertas por ahora.</p>
+        }
+      </div>
+    </section>
+  </div>
+
+  <section class="portal-section applications-section">
+    <div class="section-heading">
+      <div>
+        <span class="section-overline">SEGUIMIENTO</span>
+        <h2>Mis postulaciones</h2>
+        <p>Consulta aquí los cargos a los que has enviado tu perfil.</p>
+      </div>
+      <span class="application-count">{{ applications().length }} registros</span>
+    </div>
+
+    @if (applications().length) {
+      <div class="application-list">
+        @for (application of applications(); track application.jobId) {
+          <div class="application-row">
+            <div class="application-symbol"><i-lucide [img]="icons.work" [size]="18" /></div>
+            <div class="application-title"><strong>{{ application.title }}</strong><span>Postulación enviada {{ formatDate(application.appliedAt) }}</span></div>
+            <span class="application-status"><i-lucide [img]="icons.clock" [size]="15" />{{ application.status }}</span>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="empty-applications">
+        <span class="empty-symbol"><i-lucide [img]="icons.file" [size]="21" /></span>
+        <div><strong>Aún no tienes postulaciones</strong><span>Carga tu hoja de vida y postúlate a una vacante abierta.</span></div>
+      </div>
+    }
+  </section>
+</div>
